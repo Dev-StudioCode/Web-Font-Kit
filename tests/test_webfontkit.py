@@ -17,6 +17,7 @@ from webfontkit.cli import main as cli_main  # noqa: E402
 from webfontkit.lab import write_lab_html  # noqa: E402
 from webfontkit.metrics import compute_fallback_metrics  # noqa: E402
 from webfontkit.parser import inspect_font  # noqa: E402
+from webfontkit.server import _CorsFontHandler  # noqa: E402
 from webfontkit.unicode_utils import (  # noqa: E402
     classify_codepoints,
     detect_pua_codepoints,
@@ -281,6 +282,29 @@ class WebFontKitTests(unittest.TestCase):
             ["audit", "--font", str(self.font_path), "--text", "Hello Ω", "--strict"]
         )
         self.assertEqual(rc_strict_fail, 2)
+
+    def test_pua_and_complex_script_shaping_warnings(self) -> None:
+        no_shaping_font = self.root / "NoShaping.ttf"
+        no_shaping_font.write_bytes(
+            build_synthetic_ttf(
+                family="NoShape",
+                bmp_ranges=((0x0900, 0x0939), (0xE000, 0xE005)),
+                smp_ranges=(),
+                variable_wght=None,
+                gsub_features=(),
+            )
+        )
+        info = inspect_font(no_shaping_font)
+        report = audit_sources([info], text="\u0915\ue001")
+        codes = {w.code for w in report.font_warnings}
+        self.assertIn("MISSING_OPENTYPE_SHAPING", codes)
+        self.assertIn("CONTAINS_PUA_GLYPHS", codes)
+        self.assertEqual(report.pua_chars_in_text, ["U+E001"])
+
+    def test_cors_server_mime_types(self) -> None:
+        self.assertEqual(_CorsFontHandler.extensions_map[".woff2"], "font/woff2")
+        self.assertEqual(_CorsFontHandler.extensions_map[".ttf"], "font/ttf")
+        self.assertEqual(_CorsFontHandler.extensions_map[".otf"], "font/otf")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "webfontkit"
+version = "0.1.0"
+description = "Universal, shaping-safe web font packager, tofu/glyph auditor, zero-CLS CSS generator, and cross-device verification lab for any custom TTF/OTF font."
+readme = "README.md"
+authors = [
+  { name = "Dev-StudioCode" },
+]
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+woff2 = [
+  "fonttools>=4.50.0",
+  "brotli>=1.1.0",
+]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.scripts]
+webfontkit = "webfontkit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
